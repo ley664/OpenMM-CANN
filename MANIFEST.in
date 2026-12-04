@@ -1,0 +1,5 @@
+include CMakeLists.txt README.md RELEASE.md
+recursive-include src *.asc *.cpp *.h
+prune build
+prune stage
+prune dist

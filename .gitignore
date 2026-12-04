@@ -1,0 +1,8 @@
+/build/
+/stage/
+/dist/
+*.egg-info/
+__pycache__/
+/tests/
+*.py[cod]
+.venv*/
