@@ -7,17 +7,19 @@ struct StateLayout {
     std::size_t particles;
 
     std::size_t offset(Field field) const {
+        const std::size_t vectorStride = (3*particles + 15)/16*16;
+        const std::size_t position = 16 + (particles + 15)/16*16;
         switch (field) {
             case Potential: return 0;
             case Kinetic:   return 1;
-            case Mass:      return 2;
-            case Position:  return 2 + particles;
-            case Velocity:  return 2 + 4 * particles;
-            case Force:     return 2 + 7 * particles;
-            case Shifted:   return 2 + 10 * particles;
+            case Mass:      return 16;
+            case Position:  return position;
+            case Velocity:  return position + vectorStride;
+            case Force:     return position + 2*vectorStride;
+            case Shifted:   return position + 3*vectorStride;
         }
-        return size();
+        return 0;
     }
 
-    std::size_t size() const { return 2 + 13 * particles; }
+    std::size_t size() const { return offset(Shifted) + 3*particles; }
 };

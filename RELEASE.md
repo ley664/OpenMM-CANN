@@ -24,9 +24,29 @@
     archive=$(python -c 'from setuptools.build_meta import build_sdist; print(build_sdist("dist"))' | tail -1)
     python -m pip wheel --no-index --no-deps --no-build-isolation -w dist "dist/$archive"
 
-4. 在匹配的验证环境中安装新 wheel，运行 tests/compare.py --devices 0 1；单设备环境使用 --devices 0。验证脚本从安装包加载插件，对每个设备逐步检查 1000 步 CPU 参考结果。
+4. 在匹配的验证环境中安装新 wheel，运行 tests/nonbonded_langevin.py 验证计算结果。
 5. 向同事交付对应版本的 .whl、兼容性说明和 SHA256 校验值。需要审阅或重新编译时附上同版 .tar.gz。内部包仓库可上传这两个同版文件；按组织提供的仓库地址和凭据执行。通用 linux_aarch64 wheel 的系统依赖和平台标签需要按目标公共仓库的规则另行处理。
 
-## 这次改了什么
+## 正确性检查
 
-0.2.0 将双粒子状态放入设备常驻内存，并将力和能量累加、半步动能及 Verlet 更新转移到 AI Vector Core。主机保留控制流、输入输出、时间元数据与验证逻辑。在对照测试外运行 python tests/resident.py 验证检查点和力分组。
+运行 tests/nonbonded_langevin.py 对照 Reference，再用 tests/water_box/run_cann.py 验证水盒。
+
+## TIP4P/Ice water box on Ascend
+
+From the repository root, run the following commands with the plugin installed.
+The water-box example defaults to direct Ewald for its orthorhombic box.
+The membrane barostat attempts a box change every 25 steps.
+Each run writes its trajectory data and timing log under a new production directory.
+
+```bash
+mkdir -p tests/water_box/run
+cd tests/water_box/run
+python ../run_cann.py --device 0 --steps 1000 --seed 173
+OPENMM_CANN_PME_MODE=cube-fp32 python ../run_cann.py --electrostatics pme --device 0 --steps 1000 --seed 173
+```
+
+On one Ascend A3 logical device, the 3656-particle water box advanced at
+6.65 ns/day with direct Ewald and 4.71 ns/day with Cube FP32 PME over 1000 steps
+at 2 fs per step, measured inside `simulation.step()`.
+Use `compare_electrostatics.py` with the initial and final state XML files
+and `--csv <output.csv>` to compare forces and energies against OpenMM Reference Ewald.

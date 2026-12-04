@@ -15,7 +15,10 @@ public:
 
     void execute(ContextImpl& context, const VerletIntegrator& integrator) override {
         auto& d = data(context);
+        if (d.geometry.clusterCount) d.device.motion(d.geometry,Motion::Snapshot);
         d.device.integrate(integrator.getStepSize());
+        if (d.geometry.clusterCount) d.device.motion(d.geometry,Motion::ProjectPositions,integrator.getConstraintTolerance(),integrator.getStepSize());
+        if (d.geometry.siteCount) d.device.motion(d.geometry,Motion::Sites);
         d.time += integrator.getStepSize();
         ++d.stepCount;
     }

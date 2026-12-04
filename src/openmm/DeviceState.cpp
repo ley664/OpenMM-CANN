@@ -103,10 +103,19 @@ public:
         getPositions(context, *state.positions, false);
         getVelocities(context, *state.velocities);
         metadata->createCheckpoint(context, stream);
+        if (state.usesLangevin) {
+            stream.write(reinterpret_cast<const char*>(&state.randomSeed), sizeof(state.randomSeed));
+            stream.write(reinterpret_cast<const char*>(&state.randomStep), sizeof(state.randomStep));
+        }
     }
 
     void loadCheckpoint(ContextImpl& context, std::istream& stream) override {
         metadata->loadCheckpoint(context, stream);
+        if (state.usesLangevin) {
+            stream.read(reinterpret_cast<char*>(&state.randomSeed), sizeof(state.randomSeed));
+            stream.read(reinterpret_cast<char*>(&state.randomStep), sizeof(state.randomStep));
+            if (!stream) throw OpenMMException("CANN: incomplete Langevin RNG checkpoint");
+        }
         setPositions(context, *state.positions);
         setVelocities(context, *state.velocities);
     }
@@ -126,7 +135,8 @@ public:
         data(c).device.clear(forces, energy);
     }
 
-    double finishComputation(ContextImpl& c, bool, bool energy, int, bool&) override {
+    double finishComputation(ContextImpl& c, bool forces, bool energy, int, bool&) override {
+        if (forces && data(c).geometry.siteCount) data(c).device.motion(data(c).geometry, Motion::Spread);
         if (!energy)
             return 0;
         float potential;

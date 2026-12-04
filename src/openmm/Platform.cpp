@@ -16,7 +16,11 @@ class Factory final : public KernelFactory {
             return makeHarmonicBond(name, p);
         if (name == IntegrateVerletStepKernel::Name())
             return makeVerlet(name, p);
-        throw OpenMMException("Unsupported CANN kernel: " + name);
+        if (name == CalcNonbondedForceKernel::Name())
+            return makeNonbonded(name, p, context);
+        if (name == IntegrateLangevinMiddleStepKernel::Name())
+            return makeLangevinMiddle(name, p, context);
+        return makeWaterKernel(name,p,context);
     }
 };
 
@@ -24,14 +28,17 @@ class Cann final : public Platform {
 public:
     Cann() {
         auto* reference = new ReferenceKernelFactory();
-        for (const auto& name :
-             {ApplyConstraintsKernel::Name(), VirtualSitesKernel::Name(), MinimizeKernel::Name()})
-            registerKernelFactory(name, reference);
+        registerKernelFactory(MinimizeKernel::Name(), reference);
         auto* factory = new Factory();
+        for (const auto& name : {ApplyConstraintsKernel::Name(), VirtualSitesKernel::Name(),
+                 RemoveCMMotionKernel::Name(), ApplyMonteCarloBarostatKernel::Name(), CalcHarmonicAngleForceKernel::Name()})
+            registerKernelFactory(name, factory);
         registerKernelFactory(UpdateStateDataKernel::Name(), factory);
         registerKernelFactory(CalcForcesAndEnergyKernel::Name(), factory);
         registerKernelFactory(CalcHarmonicBondForceKernel::Name(), factory);
         registerKernelFactory(IntegrateVerletStepKernel::Name(), factory);
+        registerKernelFactory(CalcNonbondedForceKernel::Name(), factory);
+        registerKernelFactory(IntegrateLangevinMiddleStepKernel::Name(), factory);
         platformProperties.push_back("DeviceIndex");
         setPropertyDefaultValue("DeviceIndex", "0");
     }
@@ -52,12 +59,6 @@ public:
     void contextCreated(ContextImpl& c,
                         const std::map<std::string, std::string>& properties) const override {
         const auto& s = c.getSystem();
-        if (s.getNumConstraints() != 0)
-            throw OpenMMException("CANN does not support constraints");
-        for (int i = 0; i < s.getNumParticles(); ++i) {
-            if (s.isVirtualSite(i) || s.getParticleMass(i) <= 0)
-                throw OpenMMException("CANN requires positive particle masses and no virtual sites");
-        }
         auto it = properties.find("DeviceIndex");
         auto value = it == properties.end() ? getPropertyDefaultValue("DeviceIndex") : it->second;
         int id = 0;

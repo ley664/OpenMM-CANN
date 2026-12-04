@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "openmm-cann"
 version = "0.2.0"
-description = "Experimental OpenMM harmonic dimer backend for Ascend A3"
+description = "Experimental OpenMM molecular dynamics backend for Ascend A3"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = ["OpenMM==8.6.1", "numpy"]
