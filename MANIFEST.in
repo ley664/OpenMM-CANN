@@ -1,5 +1,8 @@
 include CMakeLists.txt README.md RELEASE.md
 recursive-include src *.asc *.cpp *.h
+recursive-include tests *.py
+recursive-include tests/water_box *.xml *.cif *.c
+prune tests/water_box/run
 prune build
 prune stage
 prune dist

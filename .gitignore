@@ -3,6 +3,7 @@
 /dist/
 *.egg-info/
 __pycache__/
-/tests/
+/tests/water_box/run/
+/tests/water_box/profiling/*.so
 *.py[cod]
 .venv*/
