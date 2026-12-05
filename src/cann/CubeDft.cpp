@@ -7,21 +7,31 @@
 
 namespace cann {
 CubeDft::CubeDft(Device& device, int n, int lines, bool inverse, int terms,
-                 void* input, void* output) {
+                 void* input, void* output, int frequencies, bool positiveOnly) {
     // A complex transform becomes a real matrix with 2-by-2 rotation blocks.
-    int width=2*n;
-    std::vector<float> weights(width*width);
-    for (int j=0; j<n; ++j)
-        for (int k=0; k<n; ++k) {
-            double phase=(inverse ? 2 : -2)*3.14159265358979323846*((j*k)%n)/n;
+    int inputs=inverse ? frequencies : n;
+    int outputs=inverse ? n : frequencies;
+    int inputLanes=positiveOnly && !inverse ? 1 : 2;
+    int outputLanes=positiveOnly && inverse ? 1 : 2;
+    int width=outputLanes*outputs;
+    std::vector<float> weights(inputLanes*inputs*width);
+    for (int j=0; j<inputs; ++j)
+        for (int k=0; k<outputs; ++k) {
+            int mode=inverse ? j : k, position=inverse ? k : j;
+            if(!positiveOnly && mode>(frequencies-1)/2) mode+=n-frequencies;
+            double phase=(inverse ? 2 : -2)*3.14159265358979323846*((mode*position)%n)/n;
             float c=std::cos(phase), s=std::sin(phase);
-            int i=2*j*width+2*k;
-            weights[i]=c; weights[i+1]=s;
-            weights[i+width]=-s; weights[i+width+1]=c;
+            int i=inputLanes*j*width+outputLanes*k;
+            weights[i]=c;
+            if(outputLanes==2) weights[i+1]=s;
+            if(inputLanes==2) {
+                weights[i+width]=-s;
+                if(outputLanes==2) weights[i+width+1]=c;
+            }
         }
     void* coefficients;
     aclDataType type;
-    int inner=width;
+    int inner=inputLanes*inputs;
     if (terms==0) {
         type=ACL_FLOAT;
         coefficients=device.allocate<float>(weights.size());

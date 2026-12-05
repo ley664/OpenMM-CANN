@@ -9,6 +9,7 @@
 #include "../kernels/BarostatData.h"
 
 namespace cann {
+struct PairActivity;
 class Device {
 public:
     Device(int id, int particleCount);
@@ -27,11 +28,12 @@ public:
     void molecularKinetic(BarostatBuffers buffers, int components, float* result);
     void copyPositions(float* saved, bool save);
     void motion(RigidBuffers buffers, Motion operation, float tolerance=0, float dt=0);
-    void directPairs(NonbondedBuffers params, bool forces, bool energy);
+    void directPairs(NonbondedBuffers params, const PairSettings& settings, const PairActivity& activity, bool forces, bool energy);
     void prepareEwald(EwaldBuffers&);
-    void ewald(EwaldBuffers, ParticleParameters*, bool forces, bool energy);
+    void ewald(EwaldBuffers, ParticleParameters*, bool forces, bool energy,bool overlap);
+    void joinReciprocal(bool forces,bool energy);
     void prepareCube(MeshBuffers& mesh, int cells);
-    void mesh(MeshBuffers mesh, ParticleParameters* particles, bool forces, bool energy);
+    void mesh(MeshBuffers mesh, ParticleParameters* particles, bool forces, bool energy,bool overlap);
 
     // Auxiliary arrays share the lifetime of this Context's stream and state.
     template<class T> T* allocate(std::size_t count) {

@@ -58,8 +58,20 @@ void Data::initializeGeometry(const System& system) {
     }
     std::vector<RigidCluster> clusters;
     for (auto& item : components) clusters.push_back(item.second);
+    geometry.partialMomentum = device.allocate<float>(48*16);
     geometry.clusterCount = clusters.size();
     geometry.siteCount = sites.size();
+    // Disjoint four-particle groups can be partitioned at cache-line boundaries.
+    geometry.packedClusters = true;
+    for (size_t g=0; g<clusters.size(); ++g)
+        for (int i=0; i<clusters[g].count; ++i)
+            if (clusters[g].atoms[i]/4 != static_cast<int>(g)) geometry.packedClusters=false;
+    geometry.packedSites = true;
+    for (size_t g=0; g<sites.size(); ++g) {
+        if (sites[g].site/4 != static_cast<int>(g)) geometry.packedSites=false;
+        for (int i=0; i<3; ++i)
+            if (sites[g].atoms[i]/4 != static_cast<int>(g)) geometry.packedSites=false;
+    }
     if (!clusters.empty()) {
         geometry.original = device.allocate<float>(3ul*n);
         geometry.clusters = device.allocate<RigidCluster>(clusters.size());

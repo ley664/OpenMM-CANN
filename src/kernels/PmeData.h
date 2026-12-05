@@ -12,9 +12,12 @@ struct MeshGeometry {
     float inverse[3][3]; // Rows transform Cartesian positions to fractional coordinates.
 };
 constexpr int FourierPanelWidth = 16;
+constexpr int ChargeStripRows = 16;
 struct MeshBuffers {
     void* cubePlans[2][3];
     int cubeTerms;
+    bool halfSpectrum;
+    int spectral[3]; // packed frequency counts for each spatial axis
     void* packedRows;
     float* rowScales;
     float* fourierPanels[3];
@@ -26,6 +29,8 @@ struct MeshBuffers {
     Frequency* frequencies[3];
     bool refreshInfluence;
     ChargeStencil* stencils;
+    float* chargeBricks; // source-owned 16x16x32 tiles plus spline halo
+    int chargeStrips; // y strips per x plane, zero selects the unrestricted grid path
     int* firstParticle;
     int* nextParticle;
     float* partialEnergy;

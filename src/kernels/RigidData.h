@@ -14,7 +14,9 @@ enum class Motion { Kick, Snapshot, ProjectPositions, ProjectVelocities, Sites, 
 struct RigidBuffers {
     RigidCluster* clusters = nullptr;
     WeightedSite* sites = nullptr;
+    float* partialMomentum = nullptr;
     float* original = nullptr;
     int clusterCount = 0, siteCount = 0;
+    bool packedClusters = false, packedSites = false;
 };
 }

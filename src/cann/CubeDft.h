@@ -11,7 +11,7 @@ class Device;
 class CubeDft {
 public:
     CubeDft(Device& device, int length, int lines, bool inverse, int terms,
-            void* input, void* output);
+            void* input, void* output, int frequencies, bool positiveOnly);
     ~CubeDft();
     void execute(aclrtStream stream);
 private:
